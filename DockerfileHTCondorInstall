@@ -1,0 +1,7 @@
+FROM python:3.12-bookworm
+
+RUN apt update && apt install -y tini
+
+RUN curl -fsSL https://get.htcondor.org | /bin/bash -s -- --no-dry-run
+
+ENTRYPOINT ["tini", "--", "sleep", "infinity"]

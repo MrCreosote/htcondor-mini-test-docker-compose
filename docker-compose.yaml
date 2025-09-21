@@ -1,0 +1,49 @@
+# This docker-compose is for developer convenience, not for running in production.
+
+volumes:
+  condor-token:
+
+services:
+
+  py-bindings:
+    build:
+      context: .
+      dockerfile: DockerfilePyBindingsOnly
+    depends_on:
+      htcondor-mini:
+        condition: service_started
+    environment:
+      - _CONDOR_COLLECTOR_HOST=htcondor-mini:9618
+      - _CONDOR_SEC_TOKEN_DIRECTORY=/etc/condor/tokens.d
+    volumes:
+      - condor-token:/etc/condor/tokens.d
+      - ./docker_compose/bindings_test.py:/opt/bindings_test.py
+
+  htc-binaries:
+    build:
+      context: .
+      dockerfile: DockerfileHTCondorInstall
+    depends_on:
+      htcondor-mini:
+        condition: service_started
+    environment:
+      # Doesn't seem to have any effect'
+      #- _CONDOR_CONDOR_HOST=htcondor-mini:9618
+      - _CONDOR_COLLECTOR_HOST=htcondor-mini:9618
+      # Different error if set
+      #- _CONDOR_SCHEDD_HOST=htcondor-mini:9618
+      - _CONDOR_SEC_TOKEN_DIRECTORY=/etc/condor/tokens.d
+    volumes:
+      - ./docker_compose/submit_test_script:/opt/submit_test_script
+      - ./docker_compose/cli_test.sh:/opt/cli_test.sh
+      - condor-token:/etc/condor/tokens.d
+
+  htcondor-mini:
+    image: htcondor/mini:24.11.2-el9
+    ports:
+      - "9618:9618"
+    volumes:
+      - ./docker_compose/start_condor_and_gen_token.sh:/opt/start_condor_and_gen_token.sh
+      - condor-token:/etc/condor/tokens.d   # shared token directory
+    # for some reason the script is failing without the `sh`, not sure why
+    command: sh /opt/start_condor_and_gen_token.sh
