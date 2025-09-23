@@ -2,9 +2,11 @@
 import os
 import traceback
 
-print("\n\n### collector host", os.environ["_CONDOR_COLLECTOR_HOST"])
+print("\n\n### collector host from env:", os.environ["_CONDOR_COLLECTOR_HOST"])
 
 import htcondor2
+
+print("\n\n### collector host in htcondor.param:", htcondor2.param["COLLECTOR_HOST"])
 
 try:
     htcondor2.Schedd()
@@ -19,7 +21,7 @@ except:
     print("\n\n### no arg collector failed:")
     traceback.print_exc()
 
-collector = htcondor2.Collector(os.environ["_CONDOR_COLLECTOR_HOST"])
+collector = htcondor2.Collector(htcondor2.param["COLLECTOR_HOST"])
 schedd_ad = collector.locate(htcondor2.DaemonTypes.Schedd)
 schedd = htcondor2.Schedd(schedd_ad)
 sub = htcondor2.Submit({
